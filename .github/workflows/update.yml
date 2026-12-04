@@ -1,0 +1,87 @@
+name: Aktualizacja danych i dashboardu
+
+on:
+  schedule:
+    - cron: "17 2 * * 0"   # co niedzielę ok. 3:17 czasu polskiego
+  workflow_dispatch:
+    inputs:
+      full:
+        description: "Pobranie pełne (zamiast przyrostowego)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: nfz-update
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        branch: ["01","02","03","04","05","06","07","08","09","10","11","12","13","14","15","16"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Pobierz dane oddziału
+        run: |
+          FULL=""
+          # pełne pobranie: ręcznie na życzenie oraz w pierwszą niedzielę miesiąca (wykrywa umowy usunięte)
+          if [ "${{ github.event.inputs.full }}" = "true" ] || [ "$(date +%d)" -le 7 ] || [ ! -f data/oddzialy/${{ matrix.branch }}.json ]; then FULL="--full"; fi
+          mkdir -p out
+          python3 scripts/fetch_branch.py --branch ${{ matrix.branch }} --year "$(date +%Y)" \
+            --prev data/oddzialy/${{ matrix.branch }}.json --out out/${{ matrix.branch }}.json $FULL
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oddzial-${{ matrix.branch }}
+          path: out/${{ matrix.branch }}.json
+          retention-days: 3
+
+  publish:
+    needs: fetch
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: oddzial-*
+          path: downloaded
+          merge-multiple: true
+      - name: Scal dane (oddziały, które się nie udały, zostają z poprzedniego tygodnia)
+        run: |
+          mkdir -p data/oddzialy
+          cp -f downloaded/*.json data/oddzialy/ 2>/dev/null || true
+          python3 scripts/merge.py --in-dir data/oddzialy --out data/kontrakty.json
+      - name: Zapisz dane w repozytorium
+        run: |
+          git config user.name "nfz-bot"
+          git config user.email "nfz-bot@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || git commit -m "Aktualizacja danych $(date +%F)"
+          git push
+      - name: Złóż stronę
+        run: |
+          mkdir -p _site/data _site/vendor
+          cp index.html _site/
+          cp vendor/xlsx.full.min.js _site/vendor/
+          cp data/kontrakty.json _site/data/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
