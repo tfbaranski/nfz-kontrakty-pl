@@ -4,8 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kontrakty programów lekowych</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/theme.css">
 <style>
 /* Układ: lewy panel z listą (ulubione, programy lub ośrodki), prawa strona w sekcjach-kartach; neutralna paleta grafitu i kamienia. */
 :root{
@@ -114,11 +113,36 @@ svg .bar{fill:var(--accent)}
 #dlg .box{background:var(--panel);border-radius:10px;max-width:640px;width:100%;max-height:90%;overflow:auto;padding:18px;border:1px solid var(--line)}
 #drop{border:2px dashed var(--line);border-radius:8px;padding:24px;text-align:center;margin:12px 0;color:var(--muted)}
 #drop.over{border-color:var(--accent);background:var(--accent-soft)}
-@media (max-width:900px){
-  .body{grid-template-columns:1fr;grid-template-rows:240px 1fr}
-  aside{border-right:0;border-bottom:1px solid var(--line)}
-  .cols{grid-template-columns:1fr}
+.nar{display:none}
+.more{display:contents}
+.scrim{display:none}
+/* Układ wąski (telefon pionowo i poziomo): jedna kolumna, lista w szufladzie, filtry zwinięte, strona przewija się normalnie. */
+@media (max-width:800px),(max-height:500px){
+  html,body{height:auto}
+  #app{height:auto;min-height:100vh;display:block}
+  header.top{gap:8px;padding:8px 12px}
+  header.top h1{font-size:14.5px;flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tabs{order:5}.nar{display:inline-block;order:6;min-height:36px}.grow{display:none}
+  #btn-filt{max-width:52vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #btn-more{order:7;margin-left:auto}
+  .more{display:none;position:absolute;right:12px;top:100%;margin-top:6px;z-index:50;flex-direction:column;align-items:stretch;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;box-shadow:0 8px 24px rgba(0,0,0,.2);min-width:230px}
+  .more.open{display:flex}.more .src{white-space:normal}
+  .filters{display:none}.filters.show{display:flex}
   .flab{width:100%}.frow{flex-wrap:wrap}
+  .body{display:block}
+  aside{position:fixed;top:0;left:0;bottom:0;width:min(88vw,380px);z-index:60;transform:translateX(-105%);transition:transform .2s;border-right:1px solid var(--line);box-shadow:0 0 40px rgba(0,0,0,.3)}
+  aside.open{transform:none}
+  .scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:55;opacity:0;pointer-events:none;transition:opacity .2s}
+  .scrim.on{opacity:1;pointer-events:auto}
+  main{overflow:visible;padding:12px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cols{grid-template-columns:1fr}
+  .tw td:first-child,.tw th:first-child{position:sticky;left:0;background:var(--panel);z-index:2}
+  .tw th:first-child{z-index:3}
+  .btn,.tabs button{min-height:36px}.chip{min-height:34px}
+  .vrow{grid-template-columns:96px 1fr 84px}
+}
+@media (max-width:640px){.tabs{flex:1 1 100%;order:5}.tabs button{flex:1}header.top h1{flex:1 1 0}}
 }
 
 .sec{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:16px}
@@ -173,18 +197,23 @@ main{background:var(--bg)}
       <button role="tab" id="tab-programs" aria-selected="true">Programy</button>
       <button role="tab" id="tab-providers" aria-selected="false">Ośrodki</button>
     </div>
+    <button class="btn nar" id="btn-side" aria-expanded="false" aria-controls="side">Programy ▾</button>
+    <button class="btn nar" id="btn-filt" aria-expanded="false" aria-controls="filters">Filtry ▾</button>
     <span class="grow"></span>
-    <span class="src" id="srcinfo"></span>
-    <button class="btn" id="btn-csv" title="Kopiuje bieżącą tabelę do schowka (TSV)">Kopiuj tabelę</button>
-    <button class="btn primary" id="btn-load">Wczytaj dane</button>
+    <button class="btn nar" id="btn-more" aria-expanded="false" aria-controls="more" aria-label="Więcej opcji">⋯</button>
+    <div class="more" id="more">
+      <span class="src" id="srcinfo"></span>
+      <button class="btn" id="btn-csv" title="Kopiuje bieżącą tabelę do schowka (TSV)">Kopiuj tabelę</button>
+      <button class="btn primary" id="btn-load">Wczytaj dane</button>
+    </div>
   </header>
   <div id="banner"></div>
-  <section class="filters" aria-label="Filtry">
+  <section class="filters" id="filters" aria-label="Filtry">
     <div class="frow"><span class="flab">Województwo</span><div class="chips" id="f-woj"></div></div>
     <div class="frow"><span class="flab">Rodzaj</span><div class="chips" id="f-rodz"></div></div>
   </section>
   <div class="body">
-    <aside>
+    <aside id="side">
       <div class="sh">
         <input type="search" id="side-q" placeholder="Szukaj programu lub numeru załącznika" aria-label="Szukaj na liście">
         <div class="cnt" id="side-cnt"></div>
@@ -194,6 +223,7 @@ main{background:var(--bg)}
     <main id="main"></main>
   </div>
 </div>
+<div class="scrim" id="scrim"></div>
 
 <div id="tip" role="tooltip"></div>
 <div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-t">
@@ -347,7 +377,7 @@ function renderSide(){
 $('side-list').addEventListener('click',function(e){
   var st=e.target.closest('.star');if(st){toggleFav(st.dataset.fav);return}
   var b=e.target.closest('.item');if(!b)return;
-  if(S.view==='programs'){S.prog=b.dataset.k||null;S.focus=null}else{S.prov=b.dataset.k;S.provProg=null}renderAll();$('main').scrollTop=0});
+  if(S.view==='programs'){S.prog=b.dataset.k||null;S.focus=null}else{S.prov=b.dataset.k;S.provProg=null}renderAll();toTop();closeSide()});
 $('side-q').addEventListener('input',function(){S.sideQ=this.value;renderSide()});
 
 /* ---------- świadczenia i miesiące ---------- */
@@ -402,7 +432,7 @@ function wireMonths(){
     r.addEventListener('blur',function(){tip.style.display='none'});
     r.addEventListener('click',function(e){showTip(r,e.clientX,e.clientY)})});
 }
-function toTop(){$('main').scrollTop=0}
+function toTop(){$('main').scrollTop=0;window.scrollTo(0,0)}
 
 /* ---------- komponenty ---------- */
 function monthsSvg(m){
@@ -582,7 +612,7 @@ function claude_dl(filename,buf){
 function renderMain(){S.view==='programs'?renderProgram():renderProvider()}
 function renderAll(){
   $('tab-programs').setAttribute('aria-selected',S.view==='programs');$('tab-providers').setAttribute('aria-selected',S.view==='providers');
-  renderFilters();renderSide();renderMain();
+  renderFilters();renderSide();renderMain();narrowLabels();
   var m=S.meta;$('srcinfo').textContent=(m.name?m.name+' · ':'')+nf0.format(S.rows.length)+' wierszy'+(m.asof?' · stan na '+m.asof:'');
   var b='';
   if(m.demo)b='<div class="banner"><b>Dane demonstracyjne.</b> Ośrodki i kwoty są wymyślone, służą tylko do sprawdzenia narzędzia. Użyj „Wczytaj dane”, aby otworzyć prawdziwy raport.</div>';
@@ -591,6 +621,22 @@ function renderAll(){
   var hash=S.view==='programs'?'#programy':'#osrodki';if(location.hash!==hash){try{history.replaceState(null,'',hash)}catch(e){location.hash=hash}}
 }
 function setView(v){S.view=v;renderAll()}
+/* ---------- układ wąski: szuflada listy, filtry, menu ---------- */
+function closeSide(){$('side').classList.remove('open');$('scrim').classList.remove('on');$('btn-side').setAttribute('aria-expanded','false')}
+function openSide(){$('side').classList.add('open');$('scrim').classList.add('on');$('btn-side').setAttribute('aria-expanded','true')}
+$('btn-side').onclick=function(){$('side').classList.contains('open')?closeSide():openSide()};
+$('scrim').onclick=closeSide;
+$('btn-filt').onclick=function(){var f=$('filters'),on=!f.classList.contains('show');f.classList.toggle('show',on);this.setAttribute('aria-expanded',on)};
+$('btn-more').onclick=function(e){e.stopPropagation();var m=$('more'),on=!m.classList.contains('open');m.classList.toggle('open',on);this.setAttribute('aria-expanded',on)};
+document.addEventListener('click',function(e){var m=$('more');if(m.classList.contains('open')&&!e.target.closest('#more,#btn-more')){m.classList.remove('open');$('btn-more').setAttribute('aria-expanded','false')}
+  if(!e.target.closest('.mrow'))tip.style.display='none'});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeSide();$('more').classList.remove('open')}});
+function narrowLabels(){
+  $('btn-side').textContent=(S.view==='programs'?'Programy':'Ośrodki')+' ▾';
+  var w=!S.woj.size?'Cała Polska':(S.woj.size===1?Array.from(S.woj)[0]:Array.from(S.woj)[0]+' +'+(S.woj.size-1));
+  var r=S.rodz.size===RODZ.length?'':' · '+S.rodz.size+'/'+RODZ.length+' rodzajów';
+  $('btn-filt').textContent='Filtry: '+w+r+' ▾';
+}
 $('tab-programs').onclick=function(){setView('programs')};
 $('tab-providers').onclick=function(){setView('providers')};
 window.addEventListener('hashchange',function(){var v=location.hash==='#osrodki'?'providers':'programs';if(v!==S.view)setView(v)});
