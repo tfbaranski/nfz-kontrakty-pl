@@ -142,7 +142,10 @@ svg .bar{fill:var(--accent)}
   .btn,.tabs button{min-height:36px}.chip{min-height:34px}
   .vrow{grid-template-columns:96px 1fr 84px}
 }
-@media (max-width:640px){.tabs{flex:1 1 100%;order:5}.tabs button{flex:1}header.top h1{flex:1 1 0}}
+@media (max-width:640px){.tabs{flex:1 1 100%;order:5}.tabs button{flex:1}header.top h1{flex:1 1 0}
+  .kpi .x{font-size:16.5px;letter-spacing:-.4px}.sec .kpi{padding:10px}.sec{padding:12px}
+  .vrow{grid-template-columns:118px minmax(30px,1fr) auto;gap:6px;font-size:12px}.vrow>span:first-child{overflow-wrap:anywhere}.vrow .num{white-space:nowrap;font-size:11.5px}
+  .mrow{grid-template-columns:36px 1fr auto;gap:8px}
 }
 
 .sec{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:16px}
@@ -528,7 +531,7 @@ function renderProvider(){
   var rows=S.rows.filter(function(r){return r.id===S.prov&&S.rodz.has(r.rodz)});
   if(!S.prov||!rows.length){
     var any=S.rows.filter(function(r){return r.id===S.prov})[0];curM=null;
-    $('main').innerHTML='<div class="empty">'+(any?'Ten ośrodek nie ma kontraktów w wybranych rodzajach.':'Wybierz ośrodek z listy po lewej stronie.')+'</div>';return}
+    $('main').innerHTML='<div class="empty">'+(any?'Ten ośrodek nie ma kontraktów w wybranych rodzajach.':(matchMedia('(max-width:800px),(max-height:500px)').matches?'<button class="btn" onclick="document.getElementById(\'btn-side\').click()">Wybierz ośrodek z listy</button>':'Wybierz ośrodek z listy po lewej stronie.'))+'</div>';return}
   var r0=rows[0],pm=new Map();rows.forEach(function(r){addTo(pm,r.pkey,r,function(r){return{key:r.pkey,att:r.att,name:r.pname}})});
   var ps=Array.from(pm.values()),tot=ps.reduce(function(s,p){return s+p.total},0),tp=ps.reduce(function(s,p){return s+p.proc},0);
   var months=new Array(12).fill(0);rows.forEach(function(r){for(var i=0;i<12;i++)months[i]+=r.m[i]});
