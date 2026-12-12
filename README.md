@@ -11,18 +11,16 @@ Dane pobiera co tydzień automat GitHub Actions z publicznego API „Umowy NFZ�
 | `scripts/merge.py` | scala 16 oddziałów w `data/kontrakty.json` |
 | `data/oddzialy/NN.json` | ostatnie pobranie każdego oddziału (podstawa trybu przyrostowego) |
 | `index.html` | dashboard; sam wczytuje `data/kontrakty.json` |
-| `.github/workflows/update.yml` | niedziela ok. 3:17: 16 równoległych pobrań → scalenie → zapis w repo → publikacja strony |
+| `.github/workflows/update.yml` | niedziela ok. 3:17: 16 równoległych pobrań → scalenie → zapis w repo |
 
 Tryb przyrostowy pobiera tylko umowy zmienione od ostatniego razu. W pierwszą niedzielę miesiąca (i przy pierwszym uruchomieniu) robione jest pełne pobranie, które wyłapuje też umowy usunięte.
 Jeśli któryś oddział się nie powiedzie, zostają jego dane z poprzedniego tygodnia, a reszta jest odświeżona.
 
-## Uruchomienie (jednorazowo)
+## Publikacja
 
-1. **Settings → Pages → Source: GitHub Actions.**
-2. **Actions → „Aktualizacja danych i dashboardu” → Run workflow** (zaznacz „Pobranie pełne”). Pierwsze pobranie trwa kilkadziesiąt minut.
-3. Strona pojawi się pod adresem `https://<użytkownik>.github.io/<repozytorium>/`.
+Dashboard jest publikowany wyłącznie w serwisie https://programylekowe.info.pl/kontrakty/ (repozytorium `przegladarka-programow-lekowych` pobiera `index.html` i `data/kontrakty.json` przy każdym składaniu serwisu). Osobna strona na GitHub Pages tego repozytorium została wyłączona 12.12.2026, żeby nie było publicznej kopii danych poza serwisem.
 
-Dalej wszystko dzieje się samo co tydzień.
+Pełne pobranie ręcznie: **Actions → „Aktualizacja danych i dashboardu” → Run workflow** (zaznacz „Pobranie pełne”).
 
 ## Uruchomienie lokalne
 

@@ -72,7 +72,3 @@ jobs:
           git diff --cached --quiet || git commit -m "Aktualizacja danych $(date +%F)"
           git pull --rebase origin main || true
           git push
-      - name: Uruchom publikację strony
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run pages.yml --ref main
